@@ -126,3 +126,24 @@ La mejora cuenta si la cadena 4 supera a la 1 en el OOS y en la ventana ciega de
 C1 el bloque exportado por Fase 4 lab (long/short; tamaño off/A/B) compila contra los structs y enums del EA; C2 cobertura de índices; C3 escala de tamaño y actividad idénticas; C4 T_pred del Ridge 2 idéntico; C5 efecto del redondeo del export (0 en la escala).
 Hallazgo H-EA-ULP (cerrado en el EA lab): el EA sumaba w8·dT + w9·(dT·Θ) como un bloque, Python en secuencia; 1 ULP en ~20% de evaluaciones. EA main sin modificar (mismo patrón, abierto).
 Pendiente: compilación en MetaEditor (MQL5 real), y paridad de las características de entrada (Fid, D_, C_, T(t)) bajo el compilador de MetaQuotes.
+
+---
+## Lab-v9 (2026-11-28): medidor del azar, validación interna, lista sin duplicados y puerta del Ridge 1
+Rama `lab-v9`, nacida de `lab-v8` (5b70f35) con la delegación del CRO de las 02:31 (Buenos Aires) del 2026-11-28: cambios de código en una rama clonada, sin luz verde. Origen: la orden 088 de Toscasidereo (`docs/dictamen_f4_operaciones_2026-11-28.md`: la Fase 3 elige configuraciones cuyo z del IS es +2,6 a +4,9 y el del OOS ≈ 0; el Ridge 1 da R² fuera de pliegue negativo en 13 de 13; el top-100 es casi una sola estrategia) y MAPA-G (orden 089: el gatillo no tiene una ventaja propia de cada configuración que persista del IS al OOS en EURUSDm).
+
+**Todo es aditivo** (prueba V7: frente a lab-v8, `Fase_3_lab.py` y `Fase_4_lab.py` solo agregan líneas, todas en bloques `[LAB-V9]` bajo un interruptor). Sin ningún interruptor nuevo, la cadena es lab-v8 exacta (V5, V6 y `lab_pruebas.py` completo, L16 incluida).
+
+| Interruptor | Fase | Qué hace |
+|---|---|---|
+| `NEXUS_LAB_AZAR=1` | 3 y 4 | Fase 3: columnas `Z_Azar_IS`, `Z_Azar_OOS`, `Cob_IS`, `Cob_OOS`. Fase 4: el censo agrega el z de las operaciones crudas del gatillo en IS y OOS (`v9_z_is_crudo`, `v9_z_oos_crudo`). Solo mide. |
+| `NEXUS_LAB_DEDUP=u` | 3 | Sale del reporte la configuración cuyas entradas del IS coinciden (≤ 10 velas) en una fracción ≥ u con las de otra de mayor rango del mismo pliegue y dirección. Va a `..._descartes.csv` con `Dup_De`. |
+| `NEXUS_LAB_VALIDACION=f` | 3 | Optuna busca en los primeros (1 − f) del IS; el último f valida cada configuración contra el azar (Holm al 5 % sobre las no duplicadas). El reporte trae solo las que pasan. El OOS no decide nada. |
+| `NEXUS_LAB_PUERTA_V=1` | 4 | El Ridge 1 pasa por la puerta de la cabeza T: R² fuera de pliegue ≤ 0 → `Ridge1_sin_habilidad_OOF`. |
+| `NEXUS_LAB_F3_SUFIJO` | 4 | Qué CSV de Fase 3 lab-v9 lee Fase 4. En `correr_tablero.sh todo` se deduce solo (`v9_azar.sufijo_f3`). |
+
+El z contra el azar compara cada conjunto de operaciones con entradas al azar del mismo lado y las mismas duraciones en la misma ventana, y corrige por la cobertura c: z = lado·(ΣΔo − ΣM(d)) / √(ΣV(d)·(1 − c)). Sin esa corrección el desvío nulo es √(1 − c) (prueba V2: 0,667 contra 0,638 esperado; corregido, 1,045).
+
+Pruebas: `python lab_v7/v9_pruebas.py` (V1–V8, unidad y contratos) y `python lab_v7/v9_humo.py` (H1–H5, Fase 3 y Fase 4 de punta a punta sobre datos inventados en una carpeta temporal). Como fija la decisión del CRO del 2026-11-10, el humo **solo comprueba el flujo**: los números que da no dicen nada del mercado.
+
+Límites declarados: los parámetros se releen del texto del reporte (como hace Fase 4; la relectura se controla contra `Ops_IS`); el z supone la varianza incondicional de la ventana (sin volatilidad por horario); con `VALIDACION` las columnas *_IS se miden en la ventana de búsqueda y la Fase 4 sigue entrenando con el IS completo; nada de lab-v9 es exportable al EA.
+

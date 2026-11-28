@@ -37,6 +37,24 @@
 #       quedan sin Ops_IS (guardarlo exigiría una escritura más por prueba en la base, lo más caro de Fase 3: H-F3-COSTO-01).
 #       El censo es para lectura del CRO y del sistema: Fase 4 no lo lee. No se escribe en modo medición.
 #     H-V52-09: en modo medición (_lab_obj) el puntaje de la prueba pasa por _eval_busqueda (antes v6 directo); con final/v7 no cambia nada.
+#   V0.4 (2026-11-28) — LAB-V9 (rama lab-v9, nacida de lab-v8 @ 5b70f35; delegación del CRO de las 02:31 Buenos Aires: "todo lo que vos
+#     quieras cambiar y probar en código generá otra rama y trabajá libremente sin luz verde"). Origen: orden 088 (la Fase 4 entrena con las
+#     mismas operaciones que eligió la Fase 3; el top-100 es casi una sola estrategia) y MAPA-G (orden 089: el gatillo no tiene ventaja propia
+#     que persista del IS al OOS). Interruptores nuevos (sin ninguno, el comportamiento y el CSV son los de lab-v8: todo es aditivo y en
+#     bloques [LAB-V9]; ninguna línea de Fase_3.py cambia, control L16):
+#       NEXUS_LAB_AZAR = 0 (defecto) | 1: columnas Z_Azar_IS, Z_Azar_OOS (y Cob_IS, Cob_OOS) en el reporte: z de las operaciones de cada
+#           configuración contra entradas al azar con el mismo lado y las mismas duraciones en la misma ventana, con la corrección por
+#           cobertura (v9_azar.py). Descriptivo: no cambia la selección.
+#       NEXUS_LAB_DEDUP = 0 (defecto) | u ∈ (0, 1]: lista sin duplicados. Dentro de las TOP_REPORTE de cada (pliegue, dirección), una
+#           configuración que repite a otra de mayor rango (fracción ≥ u de sus entradas del IS a 10 velas o menos) sale del reporte; se
+#           anota Dup_De en el archivo de descartes. Los rangos se renumeran.
+#       NEXUS_LAB_VALIDACION = 0 (defecto) | f ∈ (0, 0.5]: validación interna. Optuna busca solo en los primeros (1 − f) del IS
+#           (Ventana_IS = 'busqueda': las columnas *_IS del reporte se miden ahí); el último f del IS mide a cada configuración contra el
+#           azar (Ops_Val, Z_Azar_Val, P_Val) y Holm al 5 % sobre las que quedan (sin duplicados si DEDUP está activo) decide Val_Pasa.
+#           El reporte trae solo las que pasan; las demás van a Reporte_..._descartes.csv. El OOS no participa de ninguna decisión.
+#     Cualquiera activo agrega '_V9' y las marcas _AZ, _VAL<f·100>, _DD<u·100> al nombre del CSV (no pisa los de lab-v8). Fase 4 lab lo
+#     lee con NEXUS_LAB_F3_SUFIJO. Límites: los parámetros se releen del texto del reporte (como Fase 4); el z supone que el cambio del
+#     precio a d velas tiene la varianza incondicional de la ventana; con VALIDACION la Fase 4 sigue entrenando con todo el IS.
 # ==============================================================================
 # ==============================================================================
 # 📋 BITÁCORA V5.11 (TRAZABILIDAD DEL PRESUPUESTO DE BÚSQUEDA — REFACTORIZACION FASE_3_PARAMETROS, orden del CRO):
@@ -240,6 +258,14 @@ LAB_F3_CENSO = (LAB_F3_CENSO == '1')
 assert LAB_MEDIR >= 0
 LAB_V7_OPCION = 'A'; LAB_V7_R = 20
 SUF_CSV_LAB = '_MV7' if LAB_V7 else ('_MV52' if LAB_V52 else '')
+# ---------------------------------------------------------------- [LAB-V9] interruptores (defecto: nada cambia)
+LAB_AZAR = os.environ.get('NEXUS_LAB_AZAR', '0'); assert LAB_AZAR in ('0', '1'), f"NEXUS_LAB_AZAR invalido: {LAB_AZAR}"; LAB_AZAR = (LAB_AZAR == '1')
+LAB_VALIDACION = float(os.environ.get('NEXUS_LAB_VALIDACION', '') or 0.0); assert 0.0 <= LAB_VALIDACION <= 0.5, f"NEXUS_LAB_VALIDACION fuera de [0, 0.5]: {LAB_VALIDACION}"
+LAB_DEDUP = float(os.environ.get('NEXUS_LAB_DEDUP', '') or 0.0); assert 0.0 <= LAB_DEDUP <= 1.0, f"NEXUS_LAB_DEDUP fuera de [0, 1]: {LAB_DEDUP}"
+LAB_V9 = LAB_AZAR or LAB_VALIDACION > 0.0 or LAB_DEDUP > 0.0
+if LAB_V9:
+    import v9_azar as AZ
+    SUF_CSV_LAB = SUF_CSV_LAB + AZ.sufijo_f3(LAB_AZAR, LAB_VALIDACION, LAB_DEDUP)
 
 # ---------------------------------------------------------------- [F3-V52] evaluador de búsqueda
 # Copia LITERAL del evaluador de Fase3OptunaV5.2SQLite.ipynb (solo cambia el nombre). Ordena en el lugar sus entradas:
@@ -799,6 +825,8 @@ for SIMBOLO_A_EVALUAR in LISTA_SIMBOLOS:
     censo_f3 = []   # [CENSO-F3]
     resultados_optuna = []
 
+    V9_DESCARTES = []   # [LAB-V9] filas que salen por duplicadas o por la validación interna
+    _V9_IDX = {(nombres_bases[i], nombres_metricas[i]): i for i in range(len(nombres_metricas))}   # [LAB-V9]
     for fold in range(1 if LAB_MEDIR else N_FOLDS):
         start_train, end_train, start_test, end_test = GEOM['folds'][fold + 1]   # [TABLERO] ventanas únicas
         TRAIN_LEN = end_train - start_train; TEST_LEN = end_test - start_test; TOTAL_FOLD_LEN = end_test - start_train
@@ -828,6 +856,18 @@ for SIMBOLO_A_EVALUAR in LISTA_SIMBOLOS:
         signos_test = signos_2d[start_test:end_test, :]; extremo_test = extremo_2d[start_test:end_test, :]; acum_test = acum_2d[start_test:end_test, :]
         opens_test = opens_arr[start_test:end_test]; highs_test = highs_arr[start_test:end_test]; lows_test = lows_arr[start_test:end_test]; phantom_test = phantom_arr[start_test:end_test]
 
+        # ---------------- [LAB-V9] validación interna: Optuna ve solo los primeros (1 - f) del IS; el resto mide contra el azar ----------------
+        if LAB_VALIDACION > 0:
+            BUSQ_LEN = int(round(TRAIN_LEN * (1.0 - LAB_VALIDACION))); VAL_LEN = TRAIN_LEN - BUSQ_LEN
+            signos_val = signos_train[BUSQ_LEN:, :]; extremo_val = extremo_train[BUSQ_LEN:, :]; acum_val = acum_train[BUSQ_LEN:, :]
+            sat_sup_val = sat_sup_train[BUSQ_LEN:, :]; sat_inf_val = sat_inf_train[BUSQ_LEN:, :]
+            opens_val = opens_train[BUSQ_LEN:]; highs_val = highs_train[BUSQ_LEN:]; lows_val = lows_train[BUSQ_LEN:]; phantom_val = phantom_train[BUSQ_LEN:]
+            signos_train = signos_train[:BUSQ_LEN, :]; extremo_train = extremo_train[:BUSQ_LEN, :]; acum_train = acum_train[:BUSQ_LEN, :]
+            sat_sup_train = sat_sup_train[:BUSQ_LEN, :]; sat_inf_train = sat_inf_train[:BUSQ_LEN, :]
+            opens_train = opens_train[:BUSQ_LEN]; highs_train = highs_train[:BUSQ_LEN]; lows_train = lows_train[:BUSQ_LEN]; phantom_train = phantom_train[:BUSQ_LEN]
+            TRAIN_LEN = BUSQ_LEN
+            print(f"   🧪 [LAB-V9 | Fold {fold+1}] validación interna: búsqueda en {BUSQ_LEN} velas, validación en las {VAL_LEN} siguientes del IS")
+
         # ---------------- LAB-V7: ventanas, simulación con índices y objetivo Score_v7 ----------------
         PM_F = float(PIPS_MULT); C_SPREAD = float(np.float32(SPREAD_ACTIVO))
         W_TRAIN = lab_v7_ventana(opens_train, highs_train, lows_train, PM_F) if (LAB_V7 or LAB_MEDIR) else None
@@ -836,6 +876,8 @@ for SIMBOLO_A_EVALUAR in LISTA_SIMBOLOS:
         def _lab_sim_ix(dir_, idx_in, idx_out, ventana, arm_in, chq_in, arm_out, chq_out):
             if ventana == 'is':
                 sg, ex, ac, op, hi, lo, ph, ss, si, ln = signos_train, extremo_train, acum_train, opens_train, highs_train, lows_train, phantom_train, sat_sup_train, sat_inf_train, TRAIN_LEN
+            elif ventana == 'val':   # [LAB-V9]
+                sg, ex, ac, op, hi, lo, ph, ss, si, ln = signos_val, extremo_val, acum_val, opens_val, highs_val, lows_val, phantom_val, sat_sup_val, sat_inf_val, VAL_LEN
             else:
                 sg, ex, ac, op, hi, lo, ph, ss, si, ln = signos_test, extremo_test, acum_test, opens_test, highs_test, lows_test, phantom_test, sat_sup_test, sat_inf_test, TEST_LEN
             if dir_ == 'L':
@@ -858,6 +900,44 @@ for SIMBOLO_A_EVALUAR in LISTA_SIMBOLOS:
             if score <= 0.0 or n < MIN_OPS_IS_REPORTE: raise optuna.exceptions.TrialPruned()
             if LAB_V7: trial.set_user_attr('sr', float(r7.get('sr_alfa', 0.0)))
             return score
+
+        def _v9_post(n0, dir_, fold):
+            """[LAB-V9] z contra el azar, lista sin duplicados y validación interna sobre las filas que el rango acaba de agregar."""
+            filas = resultados_optuna[n0:]; del resultados_optuna[n0:]
+            if not filas: return
+            lado = 'LONG' if dir_ == 'L' else 'SHORT'; pp = lambda x: round(float(str(x).replace('%', '')) / 100.0, 4)
+            ventanas = {'is': opens_train, 'oos': opens_test}
+            if LAB_VALIDACION > 0: ventanas['val'] = opens_val
+            mv = {k: AZ.mv_ventana(v) for k, v in ventanas.items()}; entradas = []; datos = []
+            for f in filas:
+                i_in = _V9_IDX[(f['⚖️ BASE IN'], f['📊 ACUM IN'])]; i_out = _V9_IDX[(f['⚖️ BASE OUT'], f['📊 ACUM OUT'])]
+                prm = (pp(f['⚙️ Arm_IN']), pp(f['⚡ Chq_IN']), pp(f['⚙️ Arm_OUT']), pp(f['⚡ Chq_OUT'])); x = {}
+                for k in ventanas:
+                    tup = _lab_sim_ix(dir_, i_in, i_out, k, *prm); z, c = AZ.z_azar(ventanas[k], tup[4], tup[5], lado, *mv[k])
+                    x[k] = (tup, z, c)
+                entradas.append(x['is'][0][4]); datos.append(x)
+            desajuste = sum(1 for f, x in zip(filas, datos) if len(x['is'][0][2]) != int(f['Ops_IS']))   # control: la relectura del texto reproduce el IS
+            if desajuste: print(f"   ⚠️ [LAB-V9 | fold {fold+1} {dir_}] {desajuste} filas cuya relectura no reproduce Ops_IS (parámetros redondeados en el texto)")
+            dup = AZ.dedup(entradas, LAB_DEDUP) if LAB_DEDUP > 0 else [-1] * len(filas)
+            for f, x, dd in zip(filas, datos, dup):
+                f.update({'Z_Azar_IS': round(x['is'][1], 3), 'Cob_IS': round(x['is'][2], 3), 'Z_Azar_OOS': round(x['oos'][1], 3), 'Cob_OOS': round(x['oos'][2], 3),
+                          'Ventana_IS': 'busqueda' if LAB_VALIDACION > 0 else 'completa'})
+                if dd >= 0: f['Dup_De'] = int(filas[dd]['Rank'])
+                if LAB_VALIDACION > 0:
+                    tv, zv, cv = x['val']; f.update({'Ops_Val': int(len(tv[2])), 'Pips_Val': round(float(np.sum(tv[2])), 2), 'Z_Azar_Val': round(zv, 3), 'Cob_Val': round(cv, 3),
+                                                     'P_Val': AZ.p_una_cola(zv)})
+            quedan = [f for f, dd in zip(filas, dup) if dd < 0]; afuera = [f for f, dd in zip(filas, dup) if dd >= 0]
+            if LAB_VALIDACION > 0 and quedan:
+                pasa = AZ.holm([f['P_Val'] for f in quedan])
+                for f, ok in zip(quedan, pasa): f['Val_Pasa'] = bool(ok)
+                afuera += [f for f in quedan if not f['Val_Pasa']]; quedan = [f for f in quedan if f['Val_Pasa']]
+            for r, f in enumerate(quedan, start=1): f['Rank_F3_Original'] = f['Rank']; f['Rank'] = r
+            for f in afuera: f['Rank_F3_Original'] = f['Rank']
+            resultados_optuna.extend(quedan); V9_DESCARTES.extend(afuera)
+            print(f"   🧪 [LAB-V9 | {lado} fold {fold+1}] {len(filas)} filas · duplicadas {sum(1 for d in dup if d >= 0)} · "
+                  + (f"pasan la validación {len(quedan)}" if LAB_VALIDACION > 0 else f"quedan {len(quedan)}")
+                  + f" · z mediano IS {np.nanmedian([x['is'][1] for x in datos]):+.2f}, OOS {np.nanmedian([x['oos'][1] for x in datos]):+.2f}"
+                  + (f", validación {np.nanmedian([x['val'][1] for x in datos]):+.2f}" if LAB_VALIDACION > 0 else ''))
 
         def _lab_filas_v7(completed, dir_, fold, etiqueta_dir, nombre_estudio, study):
             """Reevalúa el top con Score_v7 completo (nulo R=20): IS deflactado por N_t real; ranking por IS; OOS solo informativo."""
@@ -1026,6 +1106,7 @@ for SIMBOLO_A_EVALUAR in LISTA_SIMBOLOS:
         completed_trials_L = [t for t in study_L.get_trials(deepcopy=False, states=(TrialState.COMPLETE,)) if t.value is not None and t.value > 0]
         completed_trials_L = sorted(completed_trials_L, key=lambda t: t.value, reverse=True); seen_params_L = set(); rank = 1
 
+        n0_L = len(resultados_optuna)   # [LAB-V9]
         for t in ([] if LAB_V7 else completed_trials_L):
             frozen_p = tuple(sorted((k, round(v, 3) if isinstance(v, float) else v) for k, v in t.params.items()))
             if frozen_p in seen_params_L: continue
@@ -1067,6 +1148,7 @@ for SIMBOLO_A_EVALUAR in LISTA_SIMBOLOS:
             if rank > TOP_REPORTE: break
 
         if LAB_V7: resultados_optuna.extend(_lab_filas_v7(completed_trials_L, 'L', fold, '🟢 LONG', study_name_L, study_L))
+        if LAB_V9: _v9_post(n0_L, 'L', fold)   # [LAB-V9]
         if LAB_F3_CENSO and not LAB_MEDIR: censo_f3.extend(_lab_censo(study_L, 'L', fold))   # [CENSO-F3]
         if LAB_MEDIR: lab_resumen_tiempos(study_L, f"LONG {SIMBOLO_A_EVALUAR} fold {fold+1}", N_JOBS)
         del study_L, storage_master_L; gc.collect()
@@ -1158,6 +1240,7 @@ for SIMBOLO_A_EVALUAR in LISTA_SIMBOLOS:
         completed_trials_S = [t for t in study_S.get_trials(deepcopy=False, states=(TrialState.COMPLETE,)) if t.value is not None and t.value > 0]
         completed_trials_S = sorted(completed_trials_S, key=lambda t: t.value, reverse=True); seen_params_S = set(); rank = 1
 
+        n0_S = len(resultados_optuna)   # [LAB-V9]
         for t in ([] if LAB_V7 else completed_trials_S):
             frozen_p = tuple(sorted((k, round(v, 3) if isinstance(v, float) else v) for k, v in t.params.items()))
             if frozen_p in seen_params_S: continue
@@ -1199,6 +1282,7 @@ for SIMBOLO_A_EVALUAR in LISTA_SIMBOLOS:
             if rank > TOP_REPORTE: break
 
         if LAB_V7: resultados_optuna.extend(_lab_filas_v7(completed_trials_S, 'S', fold, '🔴 SHORT', study_name_S, study_S))
+        if LAB_V9: _v9_post(n0_S, 'S', fold)   # [LAB-V9]
         if LAB_F3_CENSO and not LAB_MEDIR: censo_f3.extend(_lab_censo(study_S, 'S', fold))   # [CENSO-F3]
         if LAB_MEDIR: lab_resumen_tiempos(study_S, f"SHORT {SIMBOLO_A_EVALUAR} fold {fold+1}", N_JOBS)
         del study_S, storage_master_S; gc.collect()
@@ -1224,6 +1308,12 @@ for SIMBOLO_A_EVALUAR in LISTA_SIMBOLOS:
         print(f"✅ V5.9 Árbol Dimensional Extenso Condicional (T-Score_Hpc) P3 completado -> 💾 : {nombre_archivo}")
     else: print(f"⚠️ {SIMBOLO_A_EVALUAR}: Poda completa bajo métrica T-Score Asintótico IA. Densidad IS OOS Insuficiente. ")
 
+    if LAB_V9 and V9_DESCARTES and not LAB_MEDIR:   # [LAB-V9] lo que salió por duplicado o por la validación interna (lectura; Fase 4 no lo lee)
+        df_desc = pd.DataFrame(V9_DESCARTES)
+        for _k, _v in TAB.sello(N_total).items(): df_desc[_k] = _v
+        nombre_desc = f"Reporte_Fase3_WFO_V5.8_{SIMBOLO_A_EVALUAR}{SUF_CSV_LAB}_descartes.csv"
+        df_desc.to_csv(nombre_desc + ".tmp", index=False, encoding='utf-8-sig'); os.replace(nombre_desc + ".tmp", nombre_desc)
+        print(f"🧪 [LAB-V9] {len(df_desc)} configuraciones fuera del reporte -> {nombre_desc}")
     if censo_f3:   # [CENSO-F3] todas las pruebas de los 4 grupos (fold x dirección); Fase 4 no lo lee
         df_censo = pd.DataFrame(censo_f3)
         for _k, _v in TAB.sello(N_total).items(): df_censo[_k] = _v

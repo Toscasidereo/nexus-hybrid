@@ -1,0 +1,103 @@
+{
+ "parametros": {
+  "n": 60000,
+  "n_sim": 100,
+  "startup": 50,
+  "tope_s": 3600
+ },
+ "carpeta": "/tmp/v9humo_ujmfys17",
+ "H1_f3_defecto": {
+  "detalle": {
+   "codigo": 0,
+   "seg": 68.9,
+   "filas": 400,
+   "cols_v9": [],
+   "descartes": []
+  },
+  "pasa": true
+ },
+ "H2_f3_v7_azar_dedup": {
+  "detalle": {
+   "codigo": 0,
+   "seg": 72.4,
+   "filas": 51,
+   "descartes": 349,
+   "lineas_v9": 4,
+   "desajuste": false,
+   "rangos_consecutivos": true,
+   "z_finitos": true,
+   "ventana": [
+    "completa"
+   ],
+   "dup_en_reporte": 0,
+   "descartes_sin_dup": 0,
+   "z_mediano_is": 24.497,
+   "z_mediano_oos": 10.929
+  },
+  "pasa": true
+ },
+ "H3_f3_validacion": {
+  "detalle": {
+   "codigo": 0,
+   "seg": 79.8,
+   "filas_reporte": 49,
+   "filas_descartes": 351,
+   "anuncio_busqueda": [
+    true,
+    true
+   ],
+   "velas_busqueda": [
+    15750,
+    15750
+   ],
+   "reporte_ok": true,
+   "descartes_ok": true,
+   "holm_desacuerdos": 0,
+   "pasan_validacion": 49,
+   "z_mediano_val": 6.102
+  },
+  "pasa": true
+ },
+ "H4_f4_puerta_azar": {
+  "detalle": {
+   "codigo": 0,
+   "seg": 25.4,
+   "censos": [
+    "Censo_Fase4_PROD_V12_E3_LAB_A_V3_MV7_F3V7_TV3_VID31_V9_PV_AZ_F3V9_AZ_DD80_EURUSDm.csv"
+   ],
+   "filas_censo": 51,
+   "con_r2_V": 51,
+   "r2_V_positivo": 43,
+   "descartados_por_puerta": 8,
+   "estados": {
+    "paso": 39,
+    "descartado": 12
+   },
+   "causas": {
+    "Ridge1_sin_habilidad_OOF": 8,
+    "Compuerta_OOS_trades_insuficientes": 2,
+    "IS_base_no_robusto": 2
+   },
+   "z_is_crudo_mediano": 24.4964,
+   "z_oos_crudo_mediano": 10.929
+  },
+  "pasa": true
+ },
+ "H5_f4_defecto": {
+  "detalle": {
+   "codigo": 0,
+   "seg": 23.1,
+   "censos": [
+    "Censo_Fase4_PROD_V12_E3_EURUSDm.csv"
+   ],
+   "filas_censo": 400,
+   "cols_v9": [],
+   "estados": {
+    "descartado": 248,
+    "paso": 152
+   }
+  },
+  "pasa": true
+ },
+ "todas_pasan": true
+}

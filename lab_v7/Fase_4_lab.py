@@ -3,6 +3,19 @@
 # ⚡ HPC THREAD-POOL CON AUTOCALIBRACIÓN DE RAM (cgroup-aware) | SPREADS DINÁMICOS
 # 🎯 INTEGRACIÓN TOTAL TABLERO ÚNICO + PARIDAD ACTIVA EA DUAL V12.01+
 # ==============================================================================
+# 📋 BITÁCORA LAB-V9 V0.1 (2026-11-28) — PUERTA DEL RIDGE 1 Y MEDIDOR DEL AZAR (rama lab-v9, nacida de lab-v8 @ 5b70f35). Delegación del CRO
+#    (02:31 Buenos Aires): "todo lo que vos quieras cambiar y probar en código generá otra rama y trabajá libremente sin luz verde".
+#    Origen: orden 088 de Toscasidereo (docs/dictamen_f4_operaciones_2026-11-28.md): el Ridge 1 da R² fuera de pliegue negativo en las 13
+#    configuraciones examinadas y la producción no lo mide (H-F4-02); la Fase 4 entrena con operaciones que no le ganan al azar fuera de
+#    la ventana donde se eligieron (H-F4-01). Interruptores nuevos (sin ninguno: idéntico a lab-v8; todo en bloques [LAB-V9]):
+#      • NEXUS_LAB_PUERTA_V = 0 | 1: el Ridge 1 pasa por la misma puerta que la cabeza T. R² fuera de pliegue (KFold contiguo de 5, alfa
+#        de RidgeCV, objetivo V_cruda robusto: v9_azar.r2_oof_ridge1) ≤ 0 → descarte "Ridge1_sin_habilidad_OOF". Censo: v9_r2_V.
+#      • NEXUS_LAB_AZAR = 0 | 1: el censo agrega el z contra el azar de las operaciones crudas del gatillo (las que entrenan el Ridge 1 y la
+#        cabeza T) en el IS y en el OOS: v9_z_is_crudo, v9_cob_is_crudo, v9_z_oos_crudo, v9_cob_oos_crudo (corrección por cobertura).
+#        No cambia ninguna decisión.
+#      • NEXUS_LAB_F3_SUFIJO = '' | '_V9…': lee Reporte_Fase3_WFO_V5.8_{SIMBOLO}{NEXUS_LAB_F3 → _MV7/_MV52}{sufijo}.csv (salida de
+#        Fase_3_lab con los interruptores de lab-v9). El sufijo va también al tag de los archivos.
+#    Tag: '_V9' + '_PV' + '_AZ' + sufijo de Fase 3 cuando corresponden (no pisa los archivos de lab-v8).
 # 📋 BITÁCORA LAB-V8 V0.4 (2026-11-13) — JUEZ-V52 EN FASE 4 (rama lab-v8). Orden del CRO: "trabajemos sobre la rama lab v8 ... apliquemos los cambios solo en fase 3 y 4".
 #      • NEXUS_LAB_F3 = v52: lee Reporte_Fase3_WFO_V5.8_{SIMBOLO}_MV52.csv (salida de Fase_3_lab con METRICA=v52) y exige Metrica_F3 == 'v52'.
 #      • NEXUS_LAB_METRICA = v52: r[0] (el puntaje) = evaluador de Fase 3 V5.2 (copia literal idéntica a la de Fase_3_lab, prueba L23) en:
@@ -360,6 +373,9 @@ MIN_OPS_OOS_EXPORT = 30
 CANDIDATOS_K_ABORTAR = np.array([0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50], dtype=np.float64)
 
 PATRON_CSV_FASE3 = "Reporte_Fase3_WFO_V5.8_{simbolo}" + ({"v7": "_MV7", "v52": "_MV52"}.get(os.environ.get("NEXUS_LAB_F3", "main"), "")) + ".csv"   # LAB-V7 V0.5: NEXUS_LAB_F3=v7 lee la salida de Fase_3_lab.py
+LAB_F3_SUFIJO = os.environ.get('NEXUS_LAB_F3_SUFIJO', '').strip()   # [LAB-V9] sufijo del CSV de Fase_3_lab con interruptores de lab-v9
+assert LAB_F3_SUFIJO == '' or (LAB_F3_SUFIJO.startswith('_V9') and all(ch.isalnum() or ch == '_' for ch in LAB_F3_SUFIJO)), f"NEXUS_LAB_F3_SUFIJO invalido: {LAB_F3_SUFIJO}"
+if LAB_F3_SUFIJO: PATRON_CSV_FASE3 = PATRON_CSV_FASE3[:-len('.csv')] + LAB_F3_SUFIJO + '.csv'
 
 RANKEAR_SOLO_IS = True
 PERMITIR_PHANTOM_AUSENTE = False
@@ -405,13 +421,19 @@ assert LAB_T in ('T', 'V3'), f"NEXUS_LAB_T invalido: {LAB_T}"
 assert LAB_VIDA in ('3.0', '3.1'), f"NEXUS_LAB_VIDA invalido: {LAB_VIDA}"
 LAB_USA_VIDA = (LAB_T == 'V3') or (LAB_CIERRE in ('V3', 'dV3'))   # [LAB-V8] ¿se calcula Vida v3 en esta corrida?
 assert LAB_METRICA in ('final', 'v7', 'v52'), f"NEXUS_LAB_METRICA invalido: {LAB_METRICA}"
+LAB_PUERTA_V = os.environ.get('NEXUS_LAB_PUERTA_V', '0'); assert LAB_PUERTA_V in ('0', '1'), f"NEXUS_LAB_PUERTA_V invalido: {LAB_PUERTA_V}"; LAB_PUERTA_V = (LAB_PUERTA_V == '1')   # [LAB-V9]
+LAB_AZAR = os.environ.get('NEXUS_LAB_AZAR', '0'); assert LAB_AZAR in ('0', '1'), f"NEXUS_LAB_AZAR invalido: {LAB_AZAR}"; LAB_AZAR = (LAB_AZAR == '1')   # [LAB-V9]
+LAB_V9 = LAB_PUERTA_V or LAB_AZAR or bool(LAB_F3_SUFIJO)   # [LAB-V9]
+if LAB_V9: import v9_azar as AZ   # [LAB-V9]
 LAB_ACTIVO = (LAB_TAMANO != 'off') or (LAB_CIERRE != 'T_terminal') or LAB_NULO or (LAB_METRICA != 'final') or (LAB_F3 != 'main') or (LAB_T != 'T') or (LAB_VIDA != '3.0')
+LAB_ACTIVO = LAB_ACTIVO or LAB_V9   # [LAB-V9]
 LAB_V7_OPCION = 'A'      # alfa neutral a la deriva local (opción A de la propuesta)   [DEFAULT / CRO-OVERRIDE]
 LAB_V7_R = 20            # réplicas del gemelo de captura (C3)                          [DEFAULT / CRO-OVERRIDE]
 ACT_VENTANA = 60
 ESCALA_MIN, ESCALA_MAX = 0.25, 4.0
 PERCENTILES_K_LAB = np.arange(0, 55, 5)
 TAG_ARCHIVOS = f"PROD_V12_{ESCALON}" + (f"_LAB_{LAB_TAMANO}_{LAB_CIERRE}" + ("_MV7" if LAB_METRICA == "v7" else "") + ("_MV52" if LAB_METRICA == "v52" else "") + ("_F3V7" if LAB_F3 == "v7" else "") + ("_F3V52" if LAB_F3 == "v52" else "") + ("_TV3" if LAB_T == "V3" else "") + ("_VID31" if (LAB_VIDA == "3.1" and LAB_USA_VIDA) else "") + ("_NULO" if LAB_NULO else "") if LAB_ACTIVO else "")   
+if LAB_V9: TAG_ARCHIVOS += '_V9' + ('_PV' if LAB_PUERTA_V else '') + ('_AZ' if LAB_AZAR else '') + (LAB_F3_SUFIJO.replace('_V9', '_F3V9', 1) if LAB_F3_SUFIJO else '')   # [LAB-V9]
 COLS_REQ_FASE3 = ['Dir', 'Fold', 'Rank', '⚖️ BASE IN', '📊 ACUM IN', '⚙️ Arm_IN', '⚡ Chq_IN', '⚖️ BASE OUT', '📊 ACUM OUT', '⚙️ Arm_OUT', '⚡ Chq_OUT']
 MARCOS_VALIDOS = ('Fast', 'Mid', 'Slow')
 
@@ -2059,6 +2081,16 @@ def procesar_simbolo(SIMBOLO):
                 W_R, B_R, med_v, mad_v, atrac_t, msg = entrenar_modelo_ridge(df_ml)
                 if W_R is None: return desc(f"Ridge_entrada:{msg}")
                 if atrac_t <= 0 or mad_v <= 0: return desc("Parametros_Ridge_invalidos")
+                if LAB_AZAR:   # [LAB-V9] z contra el azar de las operaciones crudas del gatillo, IS (las que entrenan) y OOS (descriptivo)
+                    lado_v9 = 'LONG' if 'LONG' in direccion_nombre else 'SHORT'
+                    _e = df_ml['Idx_Decision'].values.astype(np.int64) + 1; _s = _e + df_ml['Velas_Vida'].values.astype(np.int64)
+                    _o = opens_arr[start_train:end_train]; _z, _c = AZ.z_azar(_o, _e, _s, lado_v9, *AZ.mv_cache((SIMBOLO, start_train, end_train), _o)); cz.update(v9_z_is_crudo=_z, v9_cob_is_crudo=_c)
+                    _mt = extract_r_func(*S(start_test, end_test), phantom_test, PIPS_MULT, TEST_LEN, arm_in, chq_in, arm_out, chq_out, SPREAD_ACTIVO, *((True,) if LAB_T == 'V3' else ()))
+                    _e = _mt[:, 15].astype(np.int64) + 1; _s = _e + _mt[:, 13].astype(np.int64); _o = opens_arr[start_test:end_test]
+                    _z, _c = AZ.z_azar(_o, _e, _s, lado_v9, *AZ.mv_cache((SIMBOLO, start_test, end_test), _o)); cz.update(v9_z_oos_crudo=_z, v9_cob_oos_crudo=_c, v9_ops_oos_crudo=int(len(_mt)))
+                if LAB_PUERTA_V:   # [LAB-V9] la misma puerta que la cabeza T: sin habilidad fuera de pliegue, el Ridge 1 no filtra nada
+                    r2_V = AZ.r2_oof_ridge1(df_ml, COLS_X_ENTRADA, ALPHAS_RIDGE, _estandarizar); cz['v9_r2_V'] = float(r2_V)
+                    if not (r2_V > 0.0): return desc("Ridge1_sin_habilidad_OOF")
 
                 if _GATE_T_ACTIVO:
                     W_T, B_T, T_min, r2_T, msg_T = entrenar_cabeza_T(df_ml)

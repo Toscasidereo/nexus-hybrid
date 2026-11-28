@@ -1,0 +1,315 @@
+{
+ "V1_mv_fuerza_bruta": {
+  "detalle": {
+   "err_rel_max": 8.5027715190963e-11
+  },
+  "pasa": true,
+  "demuestra": "las sumas acumuladas y la autocorrelación por FFT dan la media y la varianza exactas del cambio a d velas con entrada al azar",
+  "no_demuestra": "que esa varianza sea la adecuada para precios con volatilidad cambiante (supone la varianza incondicional de la ventana)"
+ },
+ "V2_calibracion_z": {
+  "detalle": {
+   "media_z_corr": 0.011825963472115826,
+   "sd_z_corr": 1.0454482609414317,
+   "sd_z_sin_corr": 0.6670876546418977,
+   "raiz_1_menos_c": 0.6382579642052879,
+   "cobertura_media": 0.5926267711285215,
+   "z_mediano_con_ventaja": 5.456422007441217
+  },
+  "pasa": true,
+  "demuestra": "bajo un paseo al azar el z corregido es normal estándar; sin la corrección su desvío es √(1 − c); una ventaja real se detecta",
+  "no_demuestra": "la calibración con precios reales (colas pesadas, volatilidad por horario); para eso están los mundos desplazados de MAPA-G"
+ },
+ "V3_cercania_dedup_holm": {
+  "detalle": {
+   "cercania": [
+    0.3333333333333333,
+    1.0,
+    0.0
+   ],
+   "dedup": [
+    -1,
+    0,
+    -1,
+    0
+   ],
+   "holm": [
+    [
+     true,
+     false,
+     false,
+     false
+    ],
+    [
+     true,
+     true,
+     true,
+     false
+    ],
+    []
+   ]
+  },
+  "pasa": true,
+  "demuestra": "las reglas de cercanía (10 velas), duplicado por rango y Holm de una cola hacen lo documentado",
+  "no_demuestra": "que el umbral u elegido sea el adecuado para los datos reales"
+ },
+ "V4_ridge1_fuera_de_pliegue": {
+  "detalle": {
+   "senal": {
+    "med_prod": 0.00228728,
+    "med_v9": 0.00228728,
+    "mad_prod": 0.02696552,
+    "mad_v9": 0.02696552,
+    "r2_v9": 0.7621948029055009,
+    "r2_cerrado": 0.7621948029055009
+   },
+   "ruido": {
+    "med_prod": 0.00071958,
+    "med_v9": 0.00071958,
+    "mad_prod": 0.03436174,
+    "mad_v9": 0.03436174,
+    "r2_v9": -0.011882870700996806,
+    "r2_cerrado": -0.011882870700996806
+   }
+  },
+  "pasa": true,
+  "demuestra": "la puerta mide el mismo objetivo que entrena la producción, con la receta de la cabeza T, y distingue señal de ruido",
+  "no_demuestra": "cuántas configuraciones reales pasan la puerta (eso lo mide una corrida); el R² se mide sobre el IS, no sobre el OOS"
+ },
+ "V5_fase4_interruptores": {
+  "detalle": {
+   "defecto_igual_v8": [
+    {
+     "env": {},
+     "v8": [
+      "PROD_V12_E3",
+      "Reporte_Fase3_WFO_V5.8_{simbolo}.csv"
+     ],
+     "v9": [
+      "PROD_V12_E3",
+      "Reporte_Fase3_WFO_V5.8_{simbolo}.csv"
+     ],
+     "igual": true
+    },
+    {
+     "env": {
+      "NEXUS_LAB_METRICA": "v7",
+      "NEXUS_LAB_F3": "v7"
+     },
+     "v8": [
+      "PROD_V12_E3_LAB_off_T_terminal_MV7_F3V7",
+      "Reporte_Fase3_WFO_V5.8_{simbolo}_MV7.csv"
+     ],
+     "v9": [
+      "PROD_V12_E3_LAB_off_T_terminal_MV7_F3V7",
+      "Reporte_Fase3_WFO_V5.8_{simbolo}_MV7.csv"
+     ],
+     "igual": true
+    },
+    {
+     "env": {
+      "NEXUS_LAB_METRICA": "v7",
+      "NEXUS_LAB_F3": "v7",
+      "NEXUS_LAB_CIERRE": "V3",
+      "NEXUS_LAB_T": "V3",
+      "NEXUS_LAB_VIDA": "3.1",
+      "NEXUS_LAB_TAMANO": "A"
+     },
+     "v8": [
+      "PROD_V12_E3_LAB_A_V3_MV7_F3V7_TV3_VID31",
+      "Reporte_Fase3_WFO_V5.8_{simbolo}_MV7.csv"
+     ],
+     "v9": [
+      "PROD_V12_E3_LAB_A_V3_MV7_F3V7_TV3_VID31",
+      "Reporte_Fase3_WFO_V5.8_{simbolo}_MV7.csv"
+     ],
+     "igual": true
+    },
+    {
+     "env": {
+      "NEXUS_LAB_METRICA": "v52",
+      "NEXUS_LAB_F3": "v52"
+     },
+     "v8": [
+      "PROD_V12_E3_LAB_off_T_terminal_MV52_F3V52",
+      "Reporte_Fase3_WFO_V5.8_{simbolo}_MV52.csv"
+     ],
+     "v9": [
+      "PROD_V12_E3_LAB_off_T_terminal_MV52_F3V52",
+      "Reporte_Fase3_WFO_V5.8_{simbolo}_MV52.csv"
+     ],
+     "igual": true
+    }
+   ],
+   "activo": [
+    "PROD_V12_E3_LAB_off_T_terminal_MV7_F3V7_V9_PV_AZ_F3V9_AZ_VAL30_DD80",
+    "Reporte_Fase3_WFO_V5.8_{simbolo}_MV7_V9_AZ_VAL30_DD80.csv"
+   ],
+   "invalidos_codigo_salida": [
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "pasa": true,
+  "demuestra": "apagado, Fase 4 lee y nombra igual que lab-v8; encendido, lee el CSV de Fase 3 lab-v9 y no pisa archivos de lab-v8",
+  "no_demuestra": "el comportamiento numérico de procesar_candidato con los interruptores apagados (lo cubre V7: solo se agregan líneas, en bloques condicionados)"
+ },
+ "V6_fase3_interruptores_y_cadena": {
+  "detalle": {
+   "casos": [
+    {
+     "env": {},
+     "esperado": "",
+     "obtenido": ""
+    },
+    {
+     "env": {
+      "NEXUS_LAB_METRICA": "v7"
+     },
+     "esperado": "_MV7",
+     "obtenido": "_MV7"
+    },
+    {
+     "env": {
+      "NEXUS_LAB_AZAR": "1"
+     },
+     "esperado": "_V9_AZ",
+     "obtenido": "_V9_AZ"
+    },
+    {
+     "env": {
+      "NEXUS_LAB_VALIDACION": "0.3"
+     },
+     "esperado": "_V9_VAL30",
+     "obtenido": "_V9_VAL30"
+    },
+    {
+     "env": {
+      "NEXUS_LAB_DEDUP": "0.8"
+     },
+     "esperado": "_V9_DD80",
+     "obtenido": "_V9_DD80"
+    },
+    {
+     "env": {
+      "NEXUS_LAB_AZAR": "1",
+      "NEXUS_LAB_VALIDACION": "0.3",
+      "NEXUS_LAB_DEDUP": "0.8"
+     },
+     "esperado": "_V9_AZ_VAL30_DD80",
+     "obtenido": "_V9_AZ_VAL30_DD80"
+    },
+    {
+     "env": {
+      "NEXUS_LAB_METRICA": "v7",
+      "NEXUS_LAB_AZAR": "1",
+      "NEXUS_LAB_DEDUP": "0.8"
+     },
+     "esperado": "_MV7_V9_AZ_DD80",
+     "obtenido": "_MV7_V9_AZ_DD80"
+    },
+    {
+     "env": {
+      "NEXUS_LAB_VALIDACION": "0.6"
+     },
+     "esperado": "ERROR",
+     "obtenido": "ERROR"
+    },
+    {
+     "env": {
+      "NEXUS_LAB_DEDUP": "1.5"
+     },
+     "esperado": "ERROR",
+     "obtenido": "ERROR"
+    },
+    {
+     "env": {
+      "NEXUS_LAB_AZAR": "2"
+     },
+     "esperado": "ERROR",
+     "obtenido": "ERROR"
+    }
+   ],
+   "cadena_f3_f4": [
+    {
+     "escribe_f3": "Reporte_Fase3_WFO_V5.8_EURUSDm_MV7_V9_AZ_DD80.csv",
+     "lee_f4": "Reporte_Fase3_WFO_V5.8_EURUSDm_MV7_V9_AZ_DD80.csv"
+    },
+    {
+     "escribe_f3": "Reporte_Fase3_WFO_V5.8_EURUSDm_MV7_V9_VAL30.csv",
+     "lee_f4": "Reporte_Fase3_WFO_V5.8_EURUSDm_MV7_V9_VAL30.csv"
+    },
+    {
+     "escribe_f3": "Reporte_Fase3_WFO_V5.8_EURUSDm_MV7_V9_AZ_VAL25_DD50.csv",
+     "lee_f4": "Reporte_Fase3_WFO_V5.8_EURUSDm_MV7_V9_AZ_VAL25_DD50.csv"
+    }
+   ]
+  },
+  "pasa": true,
+  "demuestra": "el sufijo de Fase 3 es el documentado y Fase 4 lee exactamente el archivo que Fase 3 escribe (la fórmula es una sola: sufijo_f3)",
+  "no_demuestra": "la búsqueda en sí con los interruptores encendidos (eso lo cubre la corrida sintética de humo, v9_humo.py)"
+ },
+ "V7_solo_agrega_lineas": {
+  "detalle": {
+   "Fase_3_lab.py": {
+    "tipos": [
+     "insert"
+    ],
+    "lineas_agregadas": 90,
+    "lineas_v8": 1241,
+    "lineas_v9": 1331
+   },
+   "Fase_4_lab.py": {
+    "tipos": [
+     "insert"
+    ],
+    "lineas_agregadas": 32,
+    "lineas_v8": 2374,
+    "lineas_v9": 2406
+   }
+  },
+  "pasa": true,
+  "demuestra": "ninguna línea de lab-v8 cambió ni se borró en Fase_3_lab ni en Fase_4_lab (Regla 7 y valor por defecto idéntico, §6.3)",
+  "no_demuestra": "que cada línea agregada esté condicionada a un interruptor (se revisa a mano: todas llevan [LAB-V9] y van bajo if LAB_*)"
+ },
+ "V8_posproceso_fase3": {
+  "detalle": {
+   "reporte": [
+    [
+     "B0",
+     1,
+     1,
+     true,
+     6.675
+    ]
+   ],
+   "descartes": [
+    [
+     "B3",
+     4,
+     1,
+     null
+    ],
+    [
+     "B1",
+     2,
+     null,
+     false
+    ],
+    [
+     "B2",
+     3,
+     null,
+     false
+    ]
+   ],
+   "previa_intacta": true
+  },
+  "pasa": true,
+  "demuestra": "la cadena duplicados → validación → Holm → renumeración trata bien un caso armado: la copia sale con Dup_De, la que tiene ventaja en la validación pasa, las de ruido no, y las filas de antes del pliegue no se tocan",
+  "no_demuestra": "el posproceso dentro de la búsqueda real con Optuna (lo cubre v9_humo.py sobre datos sintéticos)"
+ },
+ "todas_pasan": true
+}
